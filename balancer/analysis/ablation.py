@@ -29,12 +29,14 @@ import statistics
 from dataclasses import asdict, dataclass, field
 
 from ..sim.harness import Simulator
+from .stats import holm, p_two_sided
 
 DEFAULT_ABLATION_THRESHOLDS = dict(
     value_margin=0.05,   # flag a card whose value vs the reference exceeds this ...
     value_z=3.0,         # ... and is this many standard errors from zero
     seat_margin=0.05,    # flag if value going first and going second differ by this ...
     seat_z=3.0,          # ... with this many standard errors
+    family_alpha=0.05,   # value and seat flags must also survive Holm correction
 )
 
 
@@ -51,6 +53,9 @@ class AblationStat:
     se_second: float
     seat_gap: float       # value_first - value_second
     seat_gap_z: float
+    p: float = 1.0        # two-sided p-value of value
+    p_adj: float = 1.0    # Holm-adjusted across all cards
+    seat_p_adj: float = 1.0   # Holm-adjusted p-value of seat_gap
 
 
 @dataclass
@@ -128,21 +133,32 @@ def run_ablation(game_name, params, labels, agent="greedy", reference="ember",
         gap_z = _z(gap, math.sqrt(se1 ** 2 + se2 ** 2))
         st = AblationStat(label, v, se, _z(v, se), (v - 1.96 * se, v + 1.96 * se),
                           v1, se1, v2, se2, gap, gap_z)
+        st.p = p_two_sided(st.z)
         rep.cards.append(st)
 
-        if v > t["value_margin"] and st.z > t["value_z"]:
+    # One test per card (and per seat gap): correct for testing them together.
+    for st, pa in zip(rep.cards, holm([c.p for c in rep.cards])):
+        st.p_adj = pa
+    for st, pa in zip(rep.cards, holm([p_two_sided(c.seat_gap_z) for c in rep.cards])):
+        st.seat_p_adj = pa
+    alpha = t["family_alpha"]
+    for st in rep.cards:
+        label, v, gap = st.label, st.value, st.seat_gap
+        if st.p_adj <= alpha and v > t["value_margin"] and st.z > t["value_z"]:
             rep.issues.append(("strong", label,
                                f"'{label}' is worth {v:+.1%} win rate over '{reference}' "
                                f"(95% CI {st.ci[0]:+.1%} to {st.ci[1]:+.1%})."))
-        elif v < -t["value_margin"] and st.z < -t["value_z"]:
+        elif st.p_adj <= alpha and v < -t["value_margin"] and st.z < -t["value_z"]:
             rep.issues.append(("weak", label,
                                f"'{label}' is worth {v:+.1%} vs '{reference}': you would "
                                f"do better with '{reference}' in its place."))
-        if abs(gap) > t["seat_margin"] and abs(gap_z) > t["seat_z"]:
+        if (st.seat_p_adj <= alpha and abs(gap) > t["seat_margin"]
+                and abs(st.seat_gap_z) > t["seat_z"]):
             who = "first" if gap > 0 else "second"
             rep.issues.append(("seat_card", label,
                                f"'{label}' is much stronger going {who}: worth "
-                               f"{v1:+.1%} as seat 1 vs {v2:+.1%} as seat 2."))
+                               f"{st.value_first:+.1%} as seat 1 vs "
+                               f"{st.value_second:+.1%} as seat 2."))
     rep.cards.sort(key=lambda c: -c.value)
     return rep
 
@@ -154,12 +170,14 @@ def format_ablation(rep: AblationReport) -> str:
            f"Baseline seat 1 score: {rep.baseline_seat0:.1%}",
            "",
            f"  {'card':<10}{'value':>8}{'95% CI':>18}{'z':>7}"
-           f"{'as seat 1':>11}{'as seat 2':>11}{'gap z':>7}"]
+           f"{'as seat 1':>11}{'as seat 2':>11}{'gap z':>7}{'Holm p':>9}"]
     for c in rep.cards:
         out.append(f"  {c.label:<10}{c.value:>+8.1%}"
                    f"{f'{c.ci[0]:+.1%} to {c.ci[1]:+.1%}':>18}{c.z:>7.1f}"
-                   f"{c.value_first:>+11.1%}{c.value_second:>+11.1%}{c.seat_gap_z:>7.1f}")
-    out += ["", "Issues"]
+                   f"{c.value_first:>+11.1%}{c.value_second:>+11.1%}{c.seat_gap_z:>7.1f}"
+                   f"{c.p_adj:>9.2g}")
+    out += ["  Holm p: adjusted for testing every card at once; flags need it below 0.05.",
+            "", "Issues"]
     if rep.issues:
         out += [f"  [{k}] {m}" for k, _, m in rep.issues]
     else:

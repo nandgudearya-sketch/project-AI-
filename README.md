@@ -15,7 +15,7 @@ Pure Python 3.10+, standard library only. No installation needed.
 git clone https://github.com/nandgudearya-sketch/project-AI-.git
 cd project-AI-
 pip install -e .                          # optional: adds a `balancer` command
-python -m unittest discover tests         # 32 tests, ~2 min
+python -m unittest discover tests         # 46 tests, ~1-2 min
 python -m balancer list                   # games, presets, tunable parameters
 python -m balancer simulate --preset planted_card
 python -m balancer evaluate               # the full evaluation (~3 min on 1 core)
@@ -69,16 +69,20 @@ balancer/
   analysis/balance.py     Balance report: seat advantage, card strength, dead cards,
                           game length, skill-vs-luck; Wilson confidence intervals
   analysis/ablation.py    Card ablation: whole-game card value, split by seat
+  analysis/stats.py       p-values, Holm / Benjamini-Hochberg correction, sample-size (power) maths
   search/strategy.py      Dominant-strategy search: card-focus probe + genetic algorithm
-  tune/tuner.py           Hill-climbing tuner with common random numbers and held-out verification
+  tune/tuner.py           Tuner (hill climbing, random search, cross-entropy method) with
+                          common random numbers and held-out verification
   evaluation/suite.py     The proposal's three evaluation claims, as runnable experiments
   evaluation/figures.py   Report charts (PNG + CSV) in docs/figures/; needs matplotlib
   evaluation/compare.py   Same checks on every game, side by side (`balancer compare`)
+  evaluation/tuner_bench.py  Tuner search methods compared on planted problems (`balancer bench-tuners`)
   web/                    Browser front end: server.py (JSON API) + static/index.html
                           games_api.py + static/games.html: the Claim page
   __main__.py             Command-line interface
-tests/test_balancer.py, tests/test_games.py
+tests/                    test_balancer.py, test_games.py, test_stats_and_tuners.py
 docs/figures/             Generated report figures and the numbers behind them
+legacy/                   The first prototypes the tool grew out of (not used by balancer/)
 main.py                   Shortcut: `python main.py <command>`, or a quick tour with no command
 ```
 
@@ -100,6 +104,8 @@ main.py                   Shortcut: `python main.py <command>`, or a quick tour 
    gives common random numbers for tuning.
 4. **Analyzer.** Every rate comes with a 95% Wilson interval, and issues are
    flagged only when the interval clears a practical-significance margin.
+   Because every card is tested at once, card flags must also survive a Holm
+   correction across all cards (see "Testing many cards at once" below).
 5. **Search and tuning** reuse the harness and analyzer.
 
 ## Ember Duel rules
@@ -140,8 +146,15 @@ python -m balancer ablate --preset planted_card --reference ember --seeds 500
 python -m balancer probe  --preset planted_engine          # favour-one-card strategies vs greedy
 python -m balancer search --opponents greedy mcts:50       # genetic algorithm
 
-# Propose and verify fixes
+# Propose and verify fixes (--method hill | random | cem)
 python -m balancer tune --preset planted_card --params flare.cost flare.points
+python -m balancer tune --preset planted_card --params flare.cost flare.points --method cem
+
+# Compare the tuner's search methods on planted problems (~10 min; --quick ~1 min)
+python -m balancer bench-tuners --figure docs/figures
+
+# How many games do I need? (add --pilot 100 to size ablation runs too)
+python -m balancer power --games 2000
 
 # Play against an agent (for the "agents play reasonably vs humans" evaluation)
 python -m balancer play --opponent mcts:200
@@ -294,6 +307,71 @@ Nim uses MCTS-1000 and piles 13 and 12, where that agent plays perfectly; on
 the default pile of 21 even MCTS-1000 still makes mistakes, so its answer there
 would not match theory. Ember and Claim use MCTS-50 self-play.
 
+**7. Comparing tuner search methods** (`python -m balancer bench-tuners`).
+Three planted Ember problems; each method gets the same budget (40 candidate
+rule sets, 300 greedy games each), the same training seeds, and 5 repeats.
+Each case also offers two *distractor* parameters unrelated to the problem,
+because a designer would not know in advance which number is wrong. A run
+counts as **fixed** only if its proposal verifies on 1,500 held-out games and
+the planted issue no longer appears there.
+
+| Method | Fixed (all cases) | 95% CI | Held-out objective | Params changed | Touched a distractor |
+|---|---|---|---|---|---|
+| hill climbing | 6/15 | 20–64% | 0.401 | 2.8 | 87% |
+| random search | 6/15 | 20–64% | 0.483 | 1.8 | 67% |
+| cross-entropy | 8/15 | 30–75% | 0.404 | 1.6 | 60% |
+
+![Tuner benchmark](docs/figures/tuner_benchmark.png)
+
+What this shows, and what it does not:
+
+- **No method is significantly better.** The cross-entropy method fixed the
+  most (8 of 15) with the fewest edits, but every interval overlaps. Showing
+  a real difference would take many more repeats: a standard two-proportion
+  power calculation gives about 97 runs per method to detect 40% vs 60% fix
+  rates.
+- **Methods differ by problem.** Hill climbing is best at seat compensation
+  (4/5), where small steps on two numbers are enough, and worst at the cheap
+  engine (0/5), where `hearth.cost` must jump from 2 to about 5 and a one-step
+  move barely changes the outcome. Random search and CEM can make that jump.
+- **Every method edits too much.** Most runs also changed a distractor. The
+  per-change penalty (`w_change = 0.01`) is smaller than the noise in the
+  objective, so a useless extra edit costs almost nothing. A larger penalty,
+  or a final pruning step that undoes changes that don't matter on held-out
+  seeds, is the obvious next improvement.
+- **Low fix rates are partly the held-out test doing its job.** Many runs
+  improved the training seeds but not fresh ones. Without held-out
+  verification these would have been reported as fixes.
+
+### Testing many cards at once, and how many games are enough
+
+A balance report runs one significance test per card. With 10 cards and a 5%
+false-alarm rate per test, the chance that at least one fair card gets flagged
+is 1 − 0.95¹⁰ ≈ 40%. So card flags in both the balance report and the
+ablation report now also need a **Holm-adjusted p-value below 0.05**. Holm's
+step-down method keeps the chance of *any* false flag (the family-wise error
+rate) under 5%, and it never rejects less than plain Bonferroni does. The
+reports print the adjusted value in a `Holm p` column.
+`analysis/stats.py` also has Benjamini–Hochberg (false discovery rate), the
+usual alternative when many tests are run and a few false flags are acceptable.
+
+`python -m balancer power` turns "is 2,000 games enough?" into numbers, using
+the same normal-approximation tests the reports use (α = 0.05, 80% power):
+
+| To detect | Needs |
+|---|---|
+| first player at 55% (vs 50%) | 783 games |
+| first player at 53% | 2,178 games |
+| first player at 52% | 4,904 games |
+| a +10% opening-hand lift, 10 cards tested together | 673 games |
+| a +5% opening-hand lift, 10 cards tested together | 2,692 games |
+| a +10% card value by ablation (greedy, from a 100-seed pilot) | 475 paired seeds per seat |
+
+The default 2,000-game report can therefore detect a first-player edge of
+about 3 points, but not 2. This also explains why `evaluate --quick` (500
+games) misses the planted Flare: 500 games is below the 673 needed even for a
++10% lift.
+
 ### New game: Claim
 
 A 4×4 board; each square shows a number from 1 to 5, dealt from the seed.
@@ -358,8 +436,10 @@ Everything else (agents, reports, search, tuning, CLI) then works unchanged.
   value changes with skill.
 - MCTS beats greedy only moderately in this simple race game. Better heuristics,
   more iterations, or ISMCTS with opponent modelling are natural extensions.
-- The tuner is (1+λ) hill climbing. CMA-ES or a GA over parameters, or
-  Bayesian optimization, would scale better to many parameters.
+- The tuner offers hill climbing, random search and the cross-entropy method,
+  compared in result 7. Bayesian optimization (a surrogate model of the
+  objective) would use far fewer simulations per proposal, but needs more than
+  the standard library.
 - Opening-hand lifts are pooled over both seats. The ablation report splits
   card value by seat and flags cards that are much stronger going first or
   second (`[seat_card]`).

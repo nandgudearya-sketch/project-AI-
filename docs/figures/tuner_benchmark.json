@@ -1,0 +1,1266 @@
+{
+  "summary": [
+    {
+      "case": "cheap engine",
+      "method": "hill",
+      "runs": 5,
+      "fixed": 0,
+      "fix_ci": [
+        -3.139202815737979e-17,
+        0.43449149475208104
+      ],
+      "objective_after": 0.4892509074821142,
+      "changed": 2.2,
+      "distractor_rate": 0.6,
+      "evaluations": 29.6
+    },
+    {
+      "case": "cheap engine",
+      "method": "random",
+      "runs": 5,
+      "fixed": 2,
+      "fix_ci": [
+        0.11761823115925325,
+        0.769280067791163
+      ],
+      "objective_after": 0.40817528876006054,
+      "changed": 1.2,
+      "distractor_rate": 0.6,
+      "evaluations": 40.0
+    },
+    {
+      "case": "cheap engine",
+      "method": "cem",
+      "runs": 5,
+      "fixed": 2,
+      "fix_ci": [
+        0.11761823115925325,
+        0.769280067791163
+      ],
+      "objective_after": 0.40347713480577313,
+      "changed": 1.4,
+      "distractor_rate": 0.4,
+      "evaluations": 40.0
+    },
+    {
+      "case": "overpowered card",
+      "method": "hill",
+      "runs": 5,
+      "fixed": 2,
+      "fix_ci": [
+        0.11761823115925325,
+        0.769280067791163
+      ],
+      "objective_after": 0.36012497923807685,
+      "changed": 2.2,
+      "distractor_rate": 1.0,
+      "evaluations": 29.4
+    },
+    {
+      "case": "overpowered card",
+      "method": "random",
+      "runs": 5,
+      "fixed": 1,
+      "fix_ci": [
+        0.036223160969787456,
+        0.6244717358814612
+      ],
+      "objective_after": 0.5599759464106985,
+      "changed": 2.6,
+      "distractor_rate": 1.0,
+      "evaluations": 40.0
+    },
+    {
+      "case": "overpowered card",
+      "method": "cem",
+      "runs": 5,
+      "fixed": 3,
+      "fix_ci": [
+        0.23071993220883702,
+        0.8823817688407467
+      ],
+      "objective_after": 0.29260023895260606,
+      "changed": 1.6,
+      "distractor_rate": 0.8,
+      "evaluations": 40.0
+    },
+    {
+      "case": "seat compensation",
+      "method": "hill",
+      "runs": 5,
+      "fixed": 4,
+      "fix_ci": [
+        0.37552826411853885,
+        0.9637768390302125
+      ],
+      "objective_after": 0.3544676573659061,
+      "changed": 4.0,
+      "distractor_rate": 1.0,
+      "evaluations": 40.0
+    },
+    {
+      "case": "seat compensation",
+      "method": "random",
+      "runs": 5,
+      "fixed": 3,
+      "fix_ci": [
+        0.23071993220883702,
+        0.8823817688407467
+      ],
+      "objective_after": 0.4809677810703425,
+      "changed": 1.6,
+      "distractor_rate": 0.4,
+      "evaluations": 40.0
+    },
+    {
+      "case": "seat compensation",
+      "method": "cem",
+      "runs": 5,
+      "fixed": 3,
+      "fix_ci": [
+        0.23071993220883702,
+        0.8823817688407467
+      ],
+      "objective_after": 0.5161563623299438,
+      "changed": 1.8,
+      "distractor_rate": 0.6,
+      "evaluations": 40.0
+    },
+    {
+      "case": "ALL",
+      "method": "hill",
+      "runs": 15,
+      "fixed": 6,
+      "fix_ci": [
+        0.19824228082594664,
+        0.6425355724349229
+      ],
+      "objective_after": 0.40128118136203234,
+      "changed": 2.8,
+      "distractor_rate": 0.8666666666666667,
+      "evaluations": 33.0
+    },
+    {
+      "case": "ALL",
+      "method": "random",
+      "runs": 15,
+      "fixed": 6,
+      "fix_ci": [
+        0.19824228082594664,
+        0.6425355724349229
+      ],
+      "objective_after": 0.48303967208036713,
+      "changed": 1.8,
+      "distractor_rate": 0.6666666666666666,
+      "evaluations": 40.0
+    },
+    {
+      "case": "ALL",
+      "method": "cem",
+      "runs": 15,
+      "fixed": 8,
+      "fix_ci": [
+        0.3011663015105079,
+        0.7519077474025356
+      ],
+      "objective_after": 0.404077912029441,
+      "changed": 1.6,
+      "distractor_rate": 0.6,
+      "evaluations": 40.0
+    }
+  ],
+  "runs": [
+    {
+      "case": "seat compensation",
+      "method": "hill",
+      "repeat": 0,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.5415791764472857,
+      "objective_after": 0.6677534205864137,
+      "seat_after": 0.43733333333333335,
+      "n_changed": 4,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          3
+        ],
+        "p2_extra_cards": [
+          0,
+          1
+        ],
+        "target_points": [
+          40,
+          41
+        ],
+        "max_energy": [
+          8,
+          6
+        ]
+      },
+      "seconds": 7.300546646118164
+    },
+    {
+      "case": "seat compensation",
+      "method": "hill",
+      "repeat": 1,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.650173070110655,
+      "objective_after": 0.32582889609672677,
+      "seat_after": 0.5413333333333333,
+      "n_changed": 4,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          3
+        ],
+        "p2_extra_cards": [
+          0,
+          1
+        ],
+        "target_points": [
+          40,
+          42
+        ],
+        "max_energy": [
+          8,
+          7
+        ]
+      },
+      "seconds": 8.539416074752808
+    },
+    {
+      "case": "seat compensation",
+      "method": "hill",
+      "repeat": 2,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.694198967084989,
+      "objective_after": 0.1657296889897827,
+      "seat_after": 0.5146666666666667,
+      "n_changed": 4,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          3
+        ],
+        "p2_extra_cards": [
+          0,
+          3
+        ],
+        "target_points": [
+          40,
+          44
+        ],
+        "max_energy": [
+          8,
+          9
+        ]
+      },
+      "seconds": 13.66547679901123
+    },
+    {
+      "case": "seat compensation",
+      "method": "hill",
+      "repeat": 3,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.5043353973667348,
+      "objective_after": 0.10130372392409612,
+      "seat_after": 0.5,
+      "n_changed": 4,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          2
+        ],
+        "p2_extra_cards": [
+          0,
+          3
+        ],
+        "target_points": [
+          40,
+          38
+        ],
+        "max_energy": [
+          8,
+          7
+        ]
+      },
+      "seconds": 9.941980600357056
+    },
+    {
+      "case": "seat compensation",
+      "method": "hill",
+      "repeat": 4,
+      "fixed": false,
+      "verified": true,
+      "objective_before": 1.638957748078703,
+      "objective_after": 0.5117225572325109,
+      "seat_after": 0.5653333333333334,
+      "n_changed": 4,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          2
+        ],
+        "p2_extra_cards": [
+          0,
+          1
+        ],
+        "target_points": [
+          40,
+          41
+        ],
+        "max_energy": [
+          8,
+          6
+        ]
+      },
+      "seconds": 10.124027967453003
+    },
+    {
+      "case": "seat compensation",
+      "method": "random",
+      "repeat": 0,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.5415791764472857,
+      "objective_after": 0.2097850464151223,
+      "seat_after": 0.4826666666666667,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          5
+        ]
+      },
+      "seconds": 10.503953218460083
+    },
+    {
+      "case": "seat compensation",
+      "method": "random",
+      "repeat": 1,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.650173070110655,
+      "objective_after": 0.583389796187035,
+      "seat_after": 0.468,
+      "n_changed": 3,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_extra_cards": [
+          0,
+          3
+        ],
+        "target_points": [
+          40,
+          72
+        ],
+        "max_energy": [
+          8,
+          9
+        ]
+      },
+      "seconds": 13.258296012878418
+    },
+    {
+      "case": "seat compensation",
+      "method": "random",
+      "repeat": 2,
+      "fixed": false,
+      "verified": true,
+      "objective_before": 1.694198967084989,
+      "objective_after": 0.7347468708145671,
+      "seat_after": 0.62,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          3
+        ]
+      },
+      "seconds": 10.112169027328491
+    },
+    {
+      "case": "seat compensation",
+      "method": "random",
+      "repeat": 3,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.5043353973667348,
+      "objective_after": 0.36711155206123514,
+      "seat_after": 0.476,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          5
+        ]
+      },
+      "seconds": 11.411360740661621
+    },
+    {
+      "case": "seat compensation",
+      "method": "random",
+      "repeat": 4,
+      "fixed": false,
+      "verified": true,
+      "objective_before": 1.638957748078703,
+      "objective_after": 0.5098056398737527,
+      "seat_after": 0.5613333333333334,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          4
+        ],
+        "target_points": [
+          40,
+          30
+        ]
+      },
+      "seconds": 10.877264738082886
+    },
+    {
+      "case": "seat compensation",
+      "method": "cem",
+      "repeat": 0,
+      "fixed": false,
+      "verified": true,
+      "objective_before": 1.5415791764472857,
+      "objective_after": 0.6598639301314301,
+      "seat_after": 0.5573333333333333,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_extra_cards": [
+          0,
+          1
+        ],
+        "max_energy": [
+          8,
+          5
+        ]
+      },
+      "seconds": 7.794879913330078
+    },
+    {
+      "case": "seat compensation",
+      "method": "cem",
+      "repeat": 1,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.650173070110655,
+      "objective_after": 0.44897735992551047,
+      "seat_after": 0.5386666666666666,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          5
+        ]
+      },
+      "seconds": 7.803370237350464
+    },
+    {
+      "case": "seat compensation",
+      "method": "cem",
+      "repeat": 2,
+      "fixed": false,
+      "verified": true,
+      "objective_before": 1.694198967084989,
+      "objective_after": 0.7982777079536972,
+      "seat_after": 0.588,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_extra_cards": [
+          0,
+          1
+        ],
+        "target_points": [
+          40,
+          70
+        ]
+      },
+      "seconds": 15.192660093307495
+    },
+    {
+      "case": "seat compensation",
+      "method": "cem",
+      "repeat": 3,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.5043353973667348,
+      "objective_after": 0.33036457756676013,
+      "seat_after": 0.48,
+      "n_changed": 2,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          3
+        ],
+        "p2_extra_cards": [
+          0,
+          2
+        ]
+      },
+      "seconds": 9.702993631362915
+    },
+    {
+      "case": "seat compensation",
+      "method": "cem",
+      "repeat": 4,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 1.638957748078703,
+      "objective_after": 0.3432982360723209,
+      "seat_after": 0.524,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "p2_start_points": [
+          0,
+          5
+        ],
+        "target_points": [
+          40,
+          46
+        ]
+      },
+      "seconds": 11.934069156646729
+    },
+    {
+      "case": "overpowered card",
+      "method": "hill",
+      "repeat": 0,
+      "fixed": false,
+      "verified": true,
+      "objective_before": 0.4763008047861253,
+      "objective_after": 0.4071787144517787,
+      "seat_after": 0.5106666666666667,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 38,
+      "changes": {
+        "flare.points": [
+          6,
+          8
+        ],
+        "blaze.cost": [
+          5,
+          6
+        ]
+      },
+      "seconds": 11.874152183532715
+    },
+    {
+      "case": "overpowered card",
+      "method": "hill",
+      "repeat": 1,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.2763073951148653,
+      "objective_after": 0.3439798527827069,
+      "seat_after": 0.476,
+      "n_changed": 1,
+      "touched_distractor": true,
+      "evaluations": 23,
+      "changes": {
+        "spark.points": [
+          1,
+          2
+        ]
+      },
+      "seconds": 8.007794618606567
+    },
+    {
+      "case": "overpowered card",
+      "method": "hill",
+      "repeat": 2,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.38097310606648127,
+      "objective_after": 0.47405135244275,
+      "seat_after": 0.452,
+      "n_changed": 3,
+      "touched_distractor": true,
+      "evaluations": 26,
+      "changes": {
+        "flare.points": [
+          6,
+          5
+        ],
+        "blaze.cost": [
+          5,
+          4
+        ],
+        "spark.points": [
+          1,
+          0
+        ]
+      },
+      "seconds": 12.64782452583313
+    },
+    {
+      "case": "overpowered card",
+      "method": "hill",
+      "repeat": 3,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.25968686247360406,
+      "objective_after": 0.23173670447547468,
+      "seat_after": 0.5133333333333333,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 22,
+      "changes": {
+        "flare.cost": [
+          1,
+          0
+        ],
+        "blaze.cost": [
+          5,
+          6
+        ]
+      },
+      "seconds": 4.8787267208099365
+    },
+    {
+      "case": "overpowered card",
+      "method": "hill",
+      "repeat": 4,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.37267781339148826,
+      "objective_after": 0.34367827203767387,
+      "seat_after": 0.528,
+      "n_changed": 3,
+      "touched_distractor": true,
+      "evaluations": 38,
+      "changes": {
+        "flare.cost": [
+          1,
+          0
+        ],
+        "flare.points": [
+          6,
+          3
+        ],
+        "spark.points": [
+          1,
+          2
+        ]
+      },
+      "seconds": 11.020904064178467
+    },
+    {
+      "case": "overpowered card",
+      "method": "random",
+      "repeat": 0,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.4763008047861253,
+      "objective_after": 0.8421578521601376,
+      "seat_after": 0.44133333333333336,
+      "n_changed": 3,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "flare.points": [
+          6,
+          5
+        ],
+        "blaze.cost": [
+          5,
+          3
+        ],
+        "spark.points": [
+          1,
+          7
+        ]
+      },
+      "seconds": 11.143580198287964
+    },
+    {
+      "case": "overpowered card",
+      "method": "random",
+      "repeat": 1,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.2763073951148653,
+      "objective_after": 0.3537580428897671,
+      "seat_after": 0.5453333333333333,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "flare.cost": [
+          1,
+          4
+        ],
+        "spark.points": [
+          1,
+          0
+        ]
+      },
+      "seconds": 13.21392035484314
+    },
+    {
+      "case": "overpowered card",
+      "method": "random",
+      "repeat": 2,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.38097310606648127,
+      "objective_after": 0.8289034685030651,
+      "seat_after": 0.44,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "flare.cost": [
+          1,
+          0
+        ],
+        "spark.points": [
+          1,
+          12
+        ]
+      },
+      "seconds": 6.682307720184326
+    },
+    {
+      "case": "overpowered card",
+      "method": "random",
+      "repeat": 3,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.25968686247360406,
+      "objective_after": 0.4246774615058355,
+      "seat_after": 0.45466666666666666,
+      "n_changed": 3,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "flare.cost": [
+          1,
+          4
+        ],
+        "blaze.cost": [
+          5,
+          7
+        ],
+        "spark.points": [
+          1,
+          0
+        ]
+      },
+      "seconds": 6.905158281326294
+    },
+    {
+      "case": "overpowered card",
+      "method": "random",
+      "repeat": 4,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.37267781339148826,
+      "objective_after": 0.35038290699468677,
+      "seat_after": 0.5026666666666667,
+      "n_changed": 3,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "flare.cost": [
+          1,
+          0
+        ],
+        "flare.points": [
+          6,
+          2
+        ],
+        "spark.points": [
+          1,
+          2
+        ]
+      },
+      "seconds": 6.619160890579224
+    },
+    {
+      "case": "overpowered card",
+      "method": "cem",
+      "repeat": 0,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.4763008047861253,
+      "objective_after": 0.2786110651471881,
+      "seat_after": 0.5053333333333333,
+      "n_changed": 3,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "flare.cost": [
+          1,
+          4
+        ],
+        "blaze.cost": [
+          5,
+          3
+        ],
+        "spark.points": [
+          1,
+          0
+        ]
+      },
+      "seconds": 9.696299076080322
+    },
+    {
+      "case": "overpowered card",
+      "method": "cem",
+      "repeat": 1,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.2763073951148653,
+      "objective_after": 0.21275268004235268,
+      "seat_after": 0.5133333333333333,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "flare.cost": [
+          1,
+          3
+        ]
+      },
+      "seconds": 9.751829147338867
+    },
+    {
+      "case": "overpowered card",
+      "method": "cem",
+      "repeat": 2,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.38097310606648127,
+      "objective_after": 0.2826477772758214,
+      "seat_after": 0.5013333333333333,
+      "n_changed": 1,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "spark.points": [
+          1,
+          5
+        ]
+      },
+      "seconds": 6.601385116577148
+    },
+    {
+      "case": "overpowered card",
+      "method": "cem",
+      "repeat": 3,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.25968686247360406,
+      "objective_after": 0.4074477743535274,
+      "seat_after": 0.4786666666666667,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "flare.cost": [
+          1,
+          0
+        ],
+        "spark.points": [
+          1,
+          3
+        ]
+      },
+      "seconds": 1182.6068155765533
+    },
+    {
+      "case": "overpowered card",
+      "method": "cem",
+      "repeat": 4,
+      "fixed": false,
+      "verified": true,
+      "objective_before": 0.37267781339148826,
+      "objective_after": 0.28154189794414075,
+      "seat_after": 0.49733333333333335,
+      "n_changed": 1,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "spark.points": [
+          1,
+          4
+        ]
+      },
+      "seconds": 1062.9720933437347
+    },
+    {
+      "case": "cheap engine",
+      "method": "hill",
+      "repeat": 0,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.49795763464234416,
+      "objective_after": 0.5656166470176696,
+      "seat_after": 0.5573333333333333,
+      "n_changed": 3,
+      "touched_distractor": true,
+      "evaluations": 29,
+      "changes": {
+        "hearth.cost": [
+          2,
+          3
+        ],
+        "ember.points": [
+          3,
+          4
+        ],
+        "kindle.cost": [
+          2,
+          1
+        ]
+      },
+      "seconds": 12.409441709518433
+    },
+    {
+      "case": "cheap engine",
+      "method": "hill",
+      "repeat": 1,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.3903241449868582,
+      "objective_after": 0.5067270355150992,
+      "seat_after": 0.4493333333333333,
+      "n_changed": 2,
+      "touched_distractor": false,
+      "evaluations": 31,
+      "changes": {
+        "hearth.cost": [
+          2,
+          1
+        ],
+        "hearth.growth": [
+          1,
+          0
+        ]
+      },
+      "seconds": 21.58844828605652
+    },
+    {
+      "case": "cheap engine",
+      "method": "hill",
+      "repeat": 2,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.29348277009275553,
+      "objective_after": 0.3211218717021805,
+      "seat_after": 0.516,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 33,
+      "changes": {
+        "hearth.cost": [
+          2,
+          3
+        ]
+      },
+      "seconds": 12.371554374694824
+    },
+    {
+      "case": "cheap engine",
+      "method": "hill",
+      "repeat": 3,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.4432486262567319,
+      "objective_after": 0.5612993169087243,
+      "seat_after": 0.43466666666666665,
+      "n_changed": 4,
+      "touched_distractor": true,
+      "evaluations": 36,
+      "changes": {
+        "hearth.cost": [
+          2,
+          3
+        ],
+        "hearth.growth": [
+          1,
+          0
+        ],
+        "ember.points": [
+          3,
+          4
+        ],
+        "kindle.cost": [
+          2,
+          1
+        ]
+      },
+      "seconds": 13.10673999786377
+    },
+    {
+      "case": "cheap engine",
+      "method": "hill",
+      "repeat": 4,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.42528057548671183,
+      "objective_after": 0.49148966626689716,
+      "seat_after": 0.5146666666666667,
+      "n_changed": 1,
+      "touched_distractor": true,
+      "evaluations": 19,
+      "changes": {
+        "ember.points": [
+          3,
+          2
+        ]
+      },
+      "seconds": 6.749592542648315
+    },
+    {
+      "case": "cheap engine",
+      "method": "random",
+      "repeat": 0,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.49795763464234416,
+      "objective_after": 0.41217388483934614,
+      "seat_after": 0.468,
+      "n_changed": 1,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "ember.points": [
+          3,
+          9
+        ]
+      },
+      "seconds": 7.412536382675171
+    },
+    {
+      "case": "cheap engine",
+      "method": "random",
+      "repeat": 1,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.3903241449868582,
+      "objective_after": 0.3960476965439595,
+      "seat_after": 0.496,
+      "n_changed": 1,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "ember.points": [
+          3,
+          6
+        ]
+      },
+      "seconds": 7.805561780929565
+    },
+    {
+      "case": "cheap engine",
+      "method": "random",
+      "repeat": 2,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.29348277009275553,
+      "objective_after": 0.3211218717021805,
+      "seat_after": 0.516,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "hearth.cost": [
+          2,
+          3
+        ]
+      },
+      "seconds": 8.512941360473633
+    },
+    {
+      "case": "cheap engine",
+      "method": "random",
+      "repeat": 3,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.4432486262567319,
+      "objective_after": 0.574107663833113,
+      "seat_after": 0.432,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "hearth.growth": [
+          1,
+          0
+        ]
+      },
+      "seconds": 7.27097487449646
+    },
+    {
+      "case": "cheap engine",
+      "method": "random",
+      "repeat": 4,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.42528057548671183,
+      "objective_after": 0.33742532688170357,
+      "seat_after": 0.49466666666666664,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "hearth.cost": [
+          2,
+          4
+        ],
+        "ember.points": [
+          3,
+          0
+        ]
+      },
+      "seconds": 7.9117748737335205
+    },
+    {
+      "case": "cheap engine",
+      "method": "cem",
+      "repeat": 0,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.49795763464234416,
+      "objective_after": 0.5836018071846539,
+      "seat_after": 0.43866666666666665,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "hearth.cost": [
+          2,
+          6
+        ]
+      },
+      "seconds": 10.527161836624146
+    },
+    {
+      "case": "cheap engine",
+      "method": "cem",
+      "repeat": 1,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.3903241449868582,
+      "objective_after": 0.4642643134288287,
+      "seat_after": 0.4573333333333333,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "hearth.cost": [
+          2,
+          5
+        ]
+      },
+      "seconds": 9.040574073791504
+    },
+    {
+      "case": "cheap engine",
+      "method": "cem",
+      "repeat": 2,
+      "fixed": false,
+      "verified": false,
+      "objective_before": 0.29348277009275553,
+      "objective_after": 0.348143135303564,
+      "seat_after": 0.5253333333333333,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "hearth.cost": [
+          2,
+          4
+        ],
+        "ember.points": [
+          3,
+          4
+        ]
+      },
+      "seconds": 7.778356313705444
+    },
+    {
+      "case": "cheap engine",
+      "method": "cem",
+      "repeat": 3,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.4432486262567319,
+      "objective_after": 0.2785001258665986,
+      "seat_after": 0.47733333333333333,
+      "n_changed": 1,
+      "touched_distractor": false,
+      "evaluations": 40,
+      "changes": {
+        "hearth.cost": [
+          2,
+          4
+        ]
+      },
+      "seconds": 8.523272275924683
+    },
+    {
+      "case": "cheap engine",
+      "method": "cem",
+      "repeat": 4,
+      "fixed": true,
+      "verified": true,
+      "objective_before": 0.42528057548671183,
+      "objective_after": 0.34287629224522054,
+      "seat_after": 0.49466666666666664,
+      "n_changed": 2,
+      "touched_distractor": true,
+      "evaluations": 40,
+      "changes": {
+        "hearth.cost": [
+          2,
+          4
+        ],
+        "kindle.cost": [
+          2,
+          3
+        ]
+      },
+      "seconds": 8.704444646835327
+    }
+  ]
+}

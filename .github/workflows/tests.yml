@@ -23,3 +23,5 @@ jobs:
           python -m balancer list
           python -m balancer simulate --games 200 --workers 1
           python -m balancer ablate --seeds 50 --workers 1
+          python -m balancer power --workers 1
+          python -m balancer tune --preset planted_seat --params p2_start_points --method cem --games 100 --budget 4 --verify-games 200 --workers 1
