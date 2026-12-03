@@ -179,6 +179,67 @@ def simulate(name="grid", preset="default", agents=("mcts:50", "mcts:50"), games
     }
 
 
+MAX_SWEEP_VALUES = 13
+MAX_SWEEP_TOTAL = 8000   # games across all bonus values in one sweep
+
+
+def bonus_sweep(values=(0, 1, 2, 3, 4), agent="mcts:50", games=600, workers=None):
+    """Seat-1 score of Claim for each second-player bonus, on the same seeds.
+
+    Every bonus value is played on the same boards, so the only difference
+    between rows is the bonus itself (common random numbers).
+    """
+    if agent not in SIM_AGENTS:
+        raise ValueError(f"Agent must be one of: {', '.join(SIM_AGENTS)}")
+    lo, hi = GAMES["grid"].PARAM_SPACE["p2_start_points"]
+    values = sorted({int(v) for v in values})
+    if not values or len(values) > MAX_SWEEP_VALUES or values[0] < lo or values[-1] > hi:
+        raise ValueError(f"Choose 1 to {MAX_SWEEP_VALUES} bonus values between {lo} and {hi}")
+    games = max(20, min(int(games), MAX_SIM_GAMES, MAX_SWEEP_TOTAL // len(values)))
+    base = GAMES["grid"].preset_params("default")
+    rows = []
+    start = time.time()
+    with _sim_lock, Simulator(workers) as sim:
+        for v in values:
+            params = dict(base, p2_start_points=v)
+            rep = analyze(sim.match("grid", params, [agent, agent], games, 11), [])
+            seat = next((i for i in rep.issues if i.kind == "seat"), None)
+            rows.append({"bonus": v, "seat1": rep.seat0_score, "seat1_ci": list(rep.seat0_ci),
+                         "verdict": "fair" if seat is None else f"{seat.subject} player ahead",
+                         "fair": seat is None})
+    fair = [r["bonus"] for r in rows if r["fair"]]
+    best = min(rows, key=lambda r: abs(r["seat1"] - 0.5))["bonus"]
+    return {"agent": agent, "games": games, "rows": rows, "fair": fair, "closest": best,
+            "default": base["p2_start_points"], "seconds": round(time.time() - start, 1)}
+
+
+def auto_bonus(agent="mcts:50", games=300, verify_games=600, workers=None):
+    """Start from no bonus and let the tuner find one, verified on fresh seeds."""
+    from ..tune import TuneConfig, tune
+    if agent not in SIM_AGENTS:
+        raise ValueError(f"Agent must be one of: {', '.join(SIM_AGENTS)}")
+    games = max(50, min(int(games), 1000))
+    verify_games = max(100, min(int(verify_games), MAX_SIM_GAMES))
+    params = GAMES["grid"].preset_params("planted_seat")
+    cfg = TuneConfig(tunables=["p2_start_points"], agents=(agent, agent), games=games,
+                     iterations=6, verify_games=verify_games)
+    start = time.time()
+    with _sim_lock:
+        res = tune("grid", params, cfg, workers=workers, log=None)
+    br, ar = res.base_report, res.best_report
+    return {
+        "agent": agent, "games": games, "verify_games": verify_games,
+        "start": params["p2_start_points"], "proposed": res.best_params["p2_start_points"],
+        "steps": [{"bonus": h["changes"].get("p2_start_points",
+                                             (None, params["p2_start_points"]))[1],
+                   "objective": h["objective"]} for h in res.history],
+        "before": {"seat1": br.seat0_score, "seat1_ci": list(br.seat0_ci), "issues": len(br.issues)},
+        "after": {"seat1": ar.seat0_score, "seat1_ci": list(ar.seat0_ci), "issues": len(ar.issues)},
+        "verified": res.verified, "evaluations": res.evaluations,
+        "seconds": round(time.time() - start, 1),
+    }
+
+
 def compare():
     """Saved results of ``python -m balancer compare --json docs/figures/game_comparison.json``."""
     if not COMPARE_FILE.exists():
@@ -219,4 +280,10 @@ def handle_post(path, data, workers=None):
         return simulate(data.get("game", "grid"), data.get("preset", "default"),
                         data.get("agents", ["mcts:50", "mcts:50"]), data.get("games", 600),
                         bool(data.get("luck", True)), workers)
+    if path == "/api/games/bonus_sweep":
+        return bonus_sweep(data.get("values", [0, 1, 2, 3, 4]), data.get("agent", "mcts:50"),
+                           data.get("games", 600), workers)
+    if path == "/api/games/auto_bonus":
+        return auto_bonus(data.get("agent", "mcts:50"), data.get("games", 300),
+                          data.get("verify_games", 600), workers)
     return None

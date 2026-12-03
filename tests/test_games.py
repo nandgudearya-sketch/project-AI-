@@ -76,6 +76,28 @@ class TestClaimWebAPI(unittest.TestCase):
         with self.assertRaises(ValueError):
             games_api.act(v["id"], taken)
 
+    def test_bonus_sweep(self):
+        from balancer.web import games_api
+        r = games_api.bonus_sweep([2, 0], "greedy", 100, workers=1)
+        self.assertEqual([x["bonus"] for x in r["rows"]], [0, 2])   # sorted
+        self.assertIn(r["closest"], (0, 2))
+        self.assertEqual(r["default"], 2)
+        # With no compensation the first player is ahead (more points to take first).
+        self.assertGreater(r["rows"][0]["seat1"], r["rows"][1]["seat1"])
+        with self.assertRaises(ValueError):
+            games_api.bonus_sweep([99], "greedy", 100)
+        with self.assertRaises(ValueError):
+            games_api.bonus_sweep([0], "not-an-agent", 100)
+
+    def test_auto_bonus(self):
+        from balancer.web import games_api
+        r = games_api.auto_bonus("greedy", games=60, verify_games=100, workers=1)
+        self.assertEqual(r["start"], 0)
+        lo, hi = games_api.GAMES["grid"].PARAM_SPACE["p2_start_points"]
+        self.assertTrue(lo <= r["proposed"] <= hi)
+        self.assertEqual(r["steps"][0]["bonus"], 0)
+        self.assertIn("seat1", r["after"])
+
 
 class TestCompare(unittest.TestCase):
     def test_compare_runs_on_all_games(self):

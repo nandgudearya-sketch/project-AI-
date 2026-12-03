@@ -108,6 +108,21 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 .bar i { position: absolute; top: 0; bottom: 0; background: var(--ember); border-radius: 5px; }
 .bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .5; }
 .err { color: var(--bad); }
+
+/* bonus sweep */
+.sweep { display: grid; gap: 10px; margin-top: 4px; }
+.srow { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem 9.5rem; gap: 12px; align-items: center; }
+.srow.best .lbl { color: var(--ember); }
+.srow .lbl { font-weight: 700; }
+.srow .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.track { position: relative; height: 22px; background: var(--sunk); border-radius: 6px; }
+.track .fairband { position: absolute; top: 0; bottom: 0; left: 48%; width: 4%; background: color-mix(in srgb, var(--moss) 30%, transparent); }
+.track .mid { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: var(--ink); opacity: .55; }
+.track .ci { position: absolute; top: 6px; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ember) 45%, transparent); }
+.track .dot { position: absolute; top: 3px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--ember); border: 2px solid var(--surface); }
+.axis { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem 9.5rem; gap: 12px; font-size: .8rem; color: var(--muted); }
+.axis div:nth-child(2) { display: flex; justify-content: space-between; }
+@media (max-width: 640px) { .srow, .axis { grid-template-columns: 4.5rem minmax(0, 1fr) 3.8rem; } .srow .tagc, .axis div:nth-child(4) { display: none; } }
 </style>
 </head>
 <body>
@@ -118,6 +133,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-tab="play">Play</button>
         <button role="tab" aria-selected="false" data-tab="lab">Balance lab</button>
+        <button role="tab" aria-selected="false" data-tab="bonus">Find the bonus</button>
         <button role="tab" aria-selected="false" data-tab="cmp">Compare games</button>
       </div>
       <a class="pill" href="/">← Ember Duel</a>
@@ -158,6 +174,26 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
     <div id="l-out" style="margin-top:16px"></div>
   </section>
 
+  <!-- ============================== BONUS ============================== -->
+  <section id="bonus" class="hidden">
+    <p class="note" style="max-width:62rem">Moving first is an advantage, so the second player
+      starts with bonus points. How many? Test each bonus on the same boards and see where
+      the first player's score reaches 50%, or let the tuner find it from no bonus at all.</p>
+    <div class="setup">
+      <label class="field"><span>Players</span><select id="b-agent"></select></label>
+      <label class="field"><span>Bonus from</span><input type="number" id="b-lo" value="0" min="0" max="12"></label>
+      <label class="field"><span>to</span><input type="number" id="b-hi" value="4" min="0" max="12"></label>
+      <label class="field"><span>Games per bonus</span><input type="number" id="b-n" value="300" min="100" max="2000" step="100"></label>
+      <button class="primary" id="b-run">Test every bonus</button>
+    </div>
+    <div id="b-out"></div>
+    <h2>Let the tool find it</h2>
+    <p class="note">Starts from no bonus, searches for the value that makes the game fairest,
+      then re-checks the answer on 600 fresh games it has never seen.</p>
+    <div style="margin-top:12px"><button class="primary" id="b-auto">Find the bonus automatically</button></div>
+    <div id="b-auto-out" style="margin-top:14px"></div>
+  </section>
+
   <!-- ============================== COMPARE ============================== -->
   <section id="cmp" class="hidden">
     <p class="note">The same agents and the same analyzer run on all three games, with no
@@ -191,7 +227,7 @@ $("theme").onclick = () => {
 };
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
-  ["play", "lab", "cmp"].forEach(id => $(id).classList.toggle("hidden", b.dataset.tab !== id));
+  ["play", "lab", "bonus", "cmp"].forEach(id => $(id).classList.toggle("hidden", b.dataset.tab !== id));
   if (b.dataset.tab === "cmp") loadCompare();
 });
 
@@ -296,6 +332,67 @@ function labHtml(r) {
   return h + `<p class="note">${r.games} games of ${esc(r.agents.join(" vs "))} in ${r.seconds}s.</p>`;
 }
 
+/* ---------- FIND THE BONUS ---------- */
+function setupBonus() {
+  $("b-agent").innerHTML = CFG.sim_agents.map(a => `<option value="${a}" ${a === "mcts:50" ? "selected" : ""}>${a} vs ${a}</option>`).join("");
+  $("b-run").onclick = async () => {
+    const lo = +$("b-lo").value, hi = +$("b-hi").value;
+    if (!(Number.isInteger(lo) && Number.isInteger(hi)) || lo < 0 || hi > 12 || hi < lo || hi - lo > 12) {
+      $("b-out").innerHTML = `<p class="err">Choose whole numbers from 0 to 12, with "from" no bigger than "to".</p>`;
+      return;
+    }
+    const btn = $("b-run"); btn.disabled = true; btn.textContent = "Testing…";
+    $("b-out").innerHTML = `<p class="note">Playing ${hi - lo + 1} × ${+$("b-n").value} games… about 5–10 seconds per bonus with MCTS. One run at a time: other analyses wait for this one.</p>`;
+    try {
+      const values = []; for (let v = lo; v <= hi; v++) values.push(v);
+      const r = await api("/api/games/bonus_sweep", {values, agent: $("b-agent").value, games: +$("b-n").value});
+      $("b-out").innerHTML = sweepHtml(r);
+    } catch (e) { $("b-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    btn.disabled = false; btn.textContent = "Test every bonus";
+  };
+  $("b-auto").onclick = async () => {
+    const btn = $("b-auto"); btn.disabled = true; btn.textContent = "Searching…";
+    $("b-auto-out").innerHTML = `<p class="note">Trying bonus values and re-checking the best one… about a minute.</p>`;
+    try {
+      const r = await api("/api/games/auto_bonus", {agent: $("b-agent").value});
+      $("b-auto-out").innerHTML = autoHtml(r);
+    } catch (e) { $("b-auto-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    btn.disabled = false; btn.textContent = "Find the bonus automatically";
+  };
+}
+function sweepHtml(r) {
+  const rows = r.rows.map(x => `<div class="srow ${x.bonus === r.closest ? "best" : ""}">
+      <div class="lbl">Bonus ${x.bonus}${x.bonus === r.default ? ` <span class="note">(game)</span>` : ""}</div>
+      <div class="track" title="95% CI ${pct(x.seat1_ci[0])}–${pct(x.seat1_ci[1])}">
+        <span class="fairband"></span><span class="mid"></span>
+        <span class="ci" style="left:${100 * x.seat1_ci[0]}%;width:${Math.max(1, 100 * (x.seat1_ci[1] - x.seat1_ci[0]))}%"></span>
+        <span class="dot" style="left:${100 * x.seat1}%"></span></div>
+      <div class="v">${pct(x.seat1)}</div>
+      <div class="tagc"><span class="tag ${x.fair ? "pass" : "fail"}">${esc(x.verdict)}</span></div></div>`).join("");
+  const fair = r.fair.length ? `Fair at bonus <b>${r.fair.join(", ")}</b>.` : "No bonus in this range is fair.";
+  return `<div class="card"><div class="axis"><div></div><div><span>0%</span><span>first player wins 50% = fair</span><span>100%</span></div><div></div><div></div></div>
+    <div class="sweep" style="margin-top:6px">${rows}</div>
+    <p style="margin:14px 0 0">${fair} Closest to 50%: <b>bonus ${r.closest}</b>.
+      The game uses <b>${r.default}</b>.</p>
+    <p class="note">Dot = first player's score; bar = 95% confidence interval; green strip = 48–52%.
+      ${r.games} games per bonus with ${esc(r.agent)} on both sides, on the same boards, in ${r.seconds}s.</p></div>`;
+}
+function autoHtml(r) {
+  const path = [...new Set(r.steps.map(s => s.bonus))].join(" → ");
+  return `<div class="stat">
+      <div class="card"><div class="note">Proposed bonus</div><div class="big">${r.start} → ${r.proposed}</div>
+        <div class="note">search path: ${esc(path)} (${r.evaluations} values tried)</div></div>
+      <div class="card"><div class="note">First player, before</div><div class="big">${pct(r.before.seat1)}</div>
+        <div class="note">95% CI ${pct(r.before.seat1_ci[0])}–${pct(r.before.seat1_ci[1])} · ${r.before.issues} issue(s)</div></div>
+      <div class="card"><div class="note">First player, after</div><div class="big">${pct(r.after.seat1)}</div>
+        <div class="note">95% CI ${pct(r.after.seat1_ci[0])}–${pct(r.after.seat1_ci[1])} · ${r.after.issues} issue(s)</div></div>
+    </div>
+    <p><span class="tag ${r.verified ? "pass" : "fail"}">${r.verified ? "VERIFIED" : "NOT VERIFIED"}</span>
+      ${r.verified ? "The improvement holds on fresh games the search never saw." :
+        "The change did not hold up on fresh games; treat it as noise."}</p>
+    <p class="note">Searched with ${r.games} games per value, checked on ${r.verify_games} new games, in ${r.seconds}s.</p>`;
+}
+
 /* ---------- COMPARE ---------- */
 async function loadCompare() {
   try {
@@ -315,7 +412,7 @@ async function loadCompare() {
   } catch (e) { $("c-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 
-api("/api/games/config").then(c => { CFG = c; setupPlay(); setupLab(); })
+api("/api/games/config").then(c => { CFG = c; setupPlay(); setupLab(); setupBonus(); })
   .catch(e => $("p-status").innerHTML = `<span class="err">Could not reach the server: ${esc(e.message)}</span>`);
 </script>
 </body>
