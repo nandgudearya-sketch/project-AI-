@@ -138,7 +138,7 @@ def compare_figure(rows, out_dir="docs/figures", name="game_comparison"):
     os.makedirs(out_dir, exist_ok=True)
     titles = {"ember": "Ember Duel", "nim": "Nim (pile 13)", "pig": "Pig Race", "grid": "Claim"}
     names = [titles.get(r.game, r.game) for r in rows]
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8, 3.6), sharey=False)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8.8, 3.6), sharey=False)
     for ax, vals, cis, title, ref, ref_label in (
             (a1, [r.seat1 for r in rows], [r.seat1_ci for r in rows],
              "First player's score (fair = 50%)", 0.5, "fair"),
@@ -153,7 +153,7 @@ def compare_figure(rows, out_dir="docs/figures", name="game_comparison"):
         ax.grid(axis="x", visible=False)
         ax.set_title(title, loc="left", fontsize=10.5, color=INK)
         _pct(ax, "y")
-    fig.suptitle("Three games, same analyzer (default rules, 95% CIs)", x=0.01, ha="left",
+    fig.suptitle(f"Same analyzer on {len(rows)} games (fair rules, 95% CIs)", x=0.01, ha="left",
                  fontsize=11.5, color=INK)
     _save(fig, out_dir, name,
           ["game", "type", "seat1", "seat1_lo", "seat1_hi", "median_length",

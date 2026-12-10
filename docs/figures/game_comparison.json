@@ -96,5 +96,36 @@
     ],
     "agent": "mcts:50",
     "note": ""
+  },
+  {
+    "game": "pig",
+    "kind": "dice, push-your-luck",
+    "tests": "seat compensation under luck",
+    "seat1": 0.5066666666666667,
+    "seat1_ci": [
+      0.46674691211223174,
+      0.5465015954433922
+    ],
+    "length_p50": 12.0,
+    "skill": 0.755,
+    "skill_ci": [
+      0.6909563161285153,
+      0.8094322208531411
+    ],
+    "default_issues": [],
+    "planted": "planted_p2_edge",
+    "expected": [
+      "seat",
+      "second"
+    ],
+    "detected": true,
+    "planted_issues": [
+      [
+        "seat",
+        "second"
+      ]
+    ],
+    "agent": "mcts:50",
+    "note": "the default rules (no compensation) are used as the balanced version: under mcts:50 self-play the first-move edge is small, and the 4-point 'compensated' preset over-corrects (seat 1 about 42%)"
   }
 ]

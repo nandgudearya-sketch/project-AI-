@@ -2,3 +2,4 @@ game,type,seat1,seat1_lo,seat1_hi,median_length,skill,skill_lo,skill_hi,default_
 ember,"card game, hidden hands",0.4900,0.4502,0.5299,16.0,1.0000,0.9812,1.0000,,planted_card,True
 nim,"perfect information, solved",0.9833,0.9696,0.9909,7.0,0.9850,0.9568,0.9949,seat:first,pile 12,True
 grid,perfect-information board,0.5133,0.4734,0.5531,16.0,1.0000,0.9812,1.0000,,planted_seat,True
+pig,"dice, push-your-luck",0.5067,0.4667,0.5465,12.0,0.7550,0.6910,0.8094,,planted_p2_edge,True
