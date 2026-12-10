@@ -65,7 +65,7 @@ def _available(cases):
 
 
 def benchmark_tuners(methods=METHODS, repeats=3, budget=40, games=300, verify_games=1500,
-                     cases=None, workers=None, log=print) -> list[BenchRun]:
+                     cases=None, workers=None, log=print, prune=False) -> list[BenchRun]:
     runs = []
     for name, game, preset, (kind, subject), relevant, distract in _available(cases or CASES):
         params = GAMES[game].preset_params(preset)
@@ -73,7 +73,8 @@ def benchmark_tuners(methods=METHODS, repeats=3, budget=40, games=300, verify_ga
             for rep in range(repeats):
                 cfg = TuneConfig(tunables=relevant + distract, games=games,
                                  iterations=budget, budget=budget, method=method,
-                                 seed=rep, verify_games=verify_games)
+                                 seed=rep, verify_games=verify_games, prune=prune,
+                                 prune_games=verify_games if prune else None)
                 t = time.time()
                 res = tune(game, params, cfg, workers=workers, log=None)
                 fixed = res.verified and not res.best_report.has(kind, subject)

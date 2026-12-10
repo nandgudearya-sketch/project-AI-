@@ -26,6 +26,14 @@ terms (``balancer bench-tuners``):
 Every method adds a small penalty per changed parameter, so it prefers
 minimal edits a designer can actually make, and every method gets the same
 budget of distinct candidates.
+
+Pruning (``prune=True``, ``--prune``): the per-change penalty is smaller than
+the noise in the objective, so searches often keep edits that do nothing (see
+``bench-tuners``). After the search, each changed parameter is put back to its
+original value in turn, and the reversal is kept when balance is no worse
+without it. Pruning is scored on a third set of seeds, separate from both the
+training seeds and the held-out verification seeds, so the final check stays
+independent.
 """
 from __future__ import annotations
 
@@ -58,6 +66,8 @@ class TuneConfig:
     method: str = "hill"           # hill | random | cem
     budget: int | None = None      # max distinct candidates on the training seeds
                                    # (default iterations * neighbors), same for all methods
+    prune: bool = False            # undo changes that do not help, on separate seeds
+    prune_games: int | None = None # games per pruning check (default: games)
 
 
 def imbalance(rep: BalanceReport, n_changed: int, cfg: TuneConfig,
@@ -93,10 +103,34 @@ class TuneResult:
     notes: list = field(default_factory=list)
     method: str = "hill"
     evaluations: int = 0           # distinct candidates evaluated on training seeds
+    pruned: list = field(default_factory=list)   # changes undone by pruning
 
 
 def _changed(base, params, tunables):
     return {k: (base[k], params[k]) for k in tunables if params[k] != base[k]}
+
+
+def prune_changes(base, params, tunables, score):
+    """Backward elimination of unnecessary edits.
+
+    ``score(params)`` returns an objective where lower is fairer. Each changed
+    parameter is reverted to its value in ``base`` in turn; the reversal is kept
+    when the objective is no worse without the change. Returns the pruned
+    parameters and the list of reverted keys.
+    """
+    current = dict(params)
+    best = score(current)
+    pruned = []
+    for k in tunables:
+        if current[k] == base[k]:
+            continue
+        trial = dict(current)
+        trial[k] = base[k]
+        s = score(trial)
+        if s <= best:
+            current, best = trial, s
+            pruned.append(k)
+    return current, pruned
 
 
 def tune(game_name, base_params, cfg: TuneConfig, workers=None, log=print) -> TuneResult:
@@ -259,6 +293,21 @@ def tune(game_name, base_params, cfg: TuneConfig, workers=None, log=print) -> Tu
                 f"budget {budget} candidates")
         current = search(sim, dict(base_params), start_score)
 
+        pruned = []
+        if cfg.prune and _changed(base_params, current, cfg.tunables):
+            prune_seed = 5_000_000 + cfg.seed * 10_000
+            n_prune = cfg.prune_games or cfg.games
+
+            def prune_score(params):
+                if not valid(params):
+                    return float("inf")
+                return evaluate(sim, params, prune_seed, n_prune)[0]["total"]
+
+            current, pruned = prune_changes(base_params, current, cfg.tunables, prune_score)
+            if log:
+                log(f"  pruning undid {len(pruned)} change(s)"
+                    + (f": {', '.join(pruned)}" if pruned else ""))
+
         verify_seed = 7_000_000 + cfg.seed * 10_000
         base_score, base_rep = evaluate(sim, dict(base_params), verify_seed, cfg.verify_games)
         best_score, best_rep = evaluate(sim, current, verify_seed, cfg.verify_games)
@@ -266,6 +315,9 @@ def tune(game_name, base_params, cfg: TuneConfig, workers=None, log=print) -> Tu
     changes = _changed(base_params, current, cfg.tunables)
     verified = bool(changes) and best_score["total"] < base_score["total"]
     notes = []
+    if pruned:
+        notes.append(f"Pruning undid {len(pruned)} change(s) that made no difference on "
+                     f"separate seeds: {', '.join(pruned)}.")
     if not changes:
         notes.append("The tuner found no change that improved balance on the training seeds.")
     elif not verified:
@@ -274,7 +326,8 @@ def tune(game_name, base_params, cfg: TuneConfig, workers=None, log=print) -> Tu
     notes.append(f"Results hold for agents {', '.join(cfg.agents)}. Balance can differ at "
                  f"other skill levels, so re-verify with stronger agents before printing.")
     return TuneResult(dict(base_params), current, changes, history, base_rep, best_rep,
-                      base_score, best_score, verified, notes, cfg.method, len(trained))
+                      base_score, best_score, verified, notes, cfg.method, len(trained),
+                      pruned)
 
 
 def format_tune(res: TuneResult) -> str:

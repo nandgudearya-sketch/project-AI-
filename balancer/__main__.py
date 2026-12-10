@@ -158,7 +158,7 @@ def cmd_tune(args):
     cfg = TuneConfig(tunables=args.params, agents=tuple(args.agents), games=args.games,
                      iterations=args.iterations, seed=args.seed,
                      verify_games=args.verify_games, method=args.method,
-                     budget=args.budget)
+                     budget=args.budget, prune=args.prune)
     print(f"Tuning {', '.join(args.params)} with {args.method} ...")
     try:
         res = tune(args.game, params, cfg, workers=args.workers)
@@ -176,7 +176,7 @@ def cmd_bench_tuners(args):
     print(f"Benchmarking {', '.join(args.methods)}: {args.repeats} runs per case, "
           f"{args.budget} candidates each ...")
     runs = benchmark_tuners(args.methods, args.repeats, args.budget, args.games,
-                            args.verify_games, workers=args.workers)
+                            args.verify_games, workers=args.workers, prune=args.prune)
     rows = summarize(runs)
     print()
     print(format_bench(rows, args.budget))
@@ -311,6 +311,8 @@ def main(argv=None):
                    help="search method: hill climbing, random search, or cross-entropy")
     p.add_argument("--budget", type=int, default=None,
                    help="max candidates to evaluate (default: iterations x 6)")
+    p.add_argument("--prune", action="store_true",
+                   help="afterwards, undo changes that make no difference (on separate seeds)")
     p.set_defaults(fn=cmd_tune)
 
     p = sub.add_parser("bench-tuners",
@@ -321,6 +323,7 @@ def main(argv=None):
     p.add_argument("--games", type=int, default=300, help="games per candidate")
     p.add_argument("--verify-games", type=int, default=1500)
     p.add_argument("--quick", action="store_true", help="small run for a smoke test")
+    p.add_argument("--prune", action="store_true", help="prune each run's proposal")
     p.add_argument("--figure", metavar="DIR", help="also save a chart, e.g. docs/figures")
     p.add_argument("--json", help="save every run as JSON")
     p.add_argument("--workers", type=int, default=None)
