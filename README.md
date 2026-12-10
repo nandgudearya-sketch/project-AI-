@@ -412,9 +412,11 @@ question is move order.
 - **Tuning the compensation.** With no bonus the first player wins 75% (MCTS-50).
   A 2-point head start for the second player brings it to 51.3% (MCTS-50) and
   50.2% (MCTS-100), so 2 is the default.
-- **Balance depends on skill here too.** With the same 2-point bonus, the greedy
-  agent (one move ahead) gives the *second* player the edge: the first player
-  scores only 38%. The right compensation depends on how well people play.
+- **Greedy agrees with MCTS here.** With the same 2-point bonus, the greedy
+  agent (one move ahead) gives the first player 51.4% (2,000 self-play games),
+  so the bonus of 2 is fair for simple and stronger play alike. (An earlier
+  version of the greedy agent scored the board before its own move, which made
+  it play at random on Claim and wrongly suggested a 38% first-player score.)
 - Presets: `planted_seat` (no bonus) and `planted_snowball` (neighbour bonus 4).
 
 ## Design decisions worth explaining in your report

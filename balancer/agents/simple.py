@@ -54,9 +54,12 @@ class GreedyAgent(Agent):
         if game.is_terminal(nxt):
             return game.returns(nxt)[me] + bonus
         if game.current_player(nxt) != me:
-            # Turn passed: judge the position we left, before the opponent's
-            # start-of-turn effects, so passing isn't unfairly penalised.
-            return game.heuristic(s, me) + bonus
+            # Turn passed. In games with a separate "end turn" action, judge
+            # the position we left, before the opponent's start-of-turn
+            # effects, so passing isn't unfairly penalised. Otherwise judge the
+            # position after our move, or every move would score the same.
+            view = s if game.judge_pass_before_move else nxt
+            return game.heuristic(view, me) + bonus
         if self._nodes >= self.node_budget:
             return game.heuristic(nxt, me) + bonus
         return bonus + max(self._value_after(game, nxt, b, me)

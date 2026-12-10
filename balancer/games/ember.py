@@ -108,6 +108,7 @@ class EmberDuel(Game):
     name = "ember"
     rollout_depth = 6   # short rollouts, then the heuristic: random card play is noisy
     mcts_c = 0.5        # heuristic values are close together, so explore less
+    judge_pass_before_move = True   # END is its own action; see Game
     DEFAULT_PARAMS = _default_params()
     PARAM_SPACE = _param_space()
     PRESETS = {

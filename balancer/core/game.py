@@ -30,6 +30,12 @@ class Game(ABC):
     #: UCB exploration constant for MCTS. ~1.0 suits win/loss rewards; games whose
     #: heuristic gives small value differences need a smaller constant.
     mcts_c: float = 1.0
+    #: How the greedy agent scores a move that ends its turn. False (default):
+    #: score the position after the move. True: score the position before it,
+    #: for games where ending the turn is a separate "end turn" action that
+    #: changes nothing itself (Ember Duel), so the opponent's start-of-turn
+    #: effects don't count against passing.
+    judge_pass_before_move: bool = False
 
     #: Every tunable parameter and its default value.
     DEFAULT_PARAMS: dict[str, Any] = {}
