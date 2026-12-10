@@ -104,8 +104,8 @@ class TestCompare(unittest.TestCase):
         from balancer.evaluation.compare import compare_games, format_compare
         rows = compare_games(agent="greedy", strong="greedy", n_games=40,
                              skill_games=20, workers=1, log=None)
-        self.assertEqual([r.game for r in rows], ["ember", "nim", "grid"])
         self.assertIn("Planted imbalance detection", format_compare(rows))
+        self.assertEqual({r.game for r in rows}, set(GAMES))  # every registered game
 
 
 if __name__ == "__main__":

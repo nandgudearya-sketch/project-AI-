@@ -3,7 +3,7 @@
 
 The point of having several games is to show the tool is general: the same
 agents, harness and analyzer work on a hidden-information card game, a solved
-perfect-information game and a board game, with no game-specific analysis code. For each game we report
+perfect-information game, a board game and a dice game, with no game-specific analysis code. For each game we report
 
 * first-player score in self-play (seat advantage) with its 95% CI,
 * median game length,
@@ -27,6 +27,8 @@ GAME_INFO = {
               "pile 12", ("seat", "second")),
     "grid":  ("perfect-information board", "first-move advantage",
               "planted_seat", ("seat", "first")),
+    "pig":   ("dice, push-your-luck", "seat compensation under luck",
+              "planted_p2_edge", ("seat", "second")),
 }
 # Nim's known answer only appears under (near-)perfect play, so it gets a much
 # stronger self-play agent and small piles where that agent plays perfectly
@@ -38,7 +40,10 @@ GAME_PARAMS = {"nim": ({"pile": 13, "max_take": 3}, {"pile": 12, "max_take": 3})
 # Games whose balanced version is a preset rather than the default rules.
 GAME_BASE_PRESET: dict = {}
 GAME_NOTES = {"nim": "piles 13 and 12 are used; theory says pile 13 is a first-player "
-                     "win, so seat:first is the correct answer there"}
+                     "win, so seat:first is the correct answer there",
+              "pig": "the default rules (no compensation) are used as the balanced "
+                     "version: under mcts:50 self-play the first-move edge is small, and "
+                     "the 4-point 'compensated' preset over-corrects (seat 1 about 42%)"}
 
 
 @dataclass
