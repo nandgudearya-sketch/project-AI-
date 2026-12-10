@@ -10,18 +10,34 @@ fairer). Noise handling, which is the crux of tuning from simulations:
 * Held-out verification: the final proposal is re-tested on fresh seeds with
   more games. The tuner only reports success if the improvement holds there.
 
-Search is (1+lambda) hill climbing over integer parameters with a small
-penalty per changed parameter, so it prefers minimal edits a designer can
-actually make.
+Three search methods share that machinery, so they can be compared on equal
+terms (``balancer bench-tuners``):
+
+* ``hill``: (1+lambda) hill climbing from the current rules, nudging one or
+  two parameters at a time. Makes minimal edits, but can stall in a local
+  optimum.
+* ``random``: random search, the standard baseline any optimizer must beat.
+  Each candidate sets one to three parameters to uniformly random values.
+* ``cem``: the cross-entropy method. It keeps, per parameter, a probability of
+  changing it and a Gaussian over its value, samples a batch, and refits both
+  to the best few candidates. It learns *which* parameters matter as well as
+  their values.
+
+Every method adds a small penalty per changed parameter, so it prefers
+minimal edits a designer can actually make, and every method gets the same
+budget of distinct candidates.
 """
 from __future__ import annotations
 
 import random
+import statistics
 from dataclasses import dataclass, field
 
 from ..analysis.balance import BalanceReport, analyze
 from ..games import GAMES, make_game
 from ..sim.harness import Simulator
+
+METHODS = ("hill", "random", "cem")
 
 
 @dataclass
@@ -39,6 +55,9 @@ class TuneConfig:
     w_timeout: float = 1.0
     w_change: float = 0.01
     verify_games: int = 3000
+    method: str = "hill"           # hill | random | cem
+    budget: int | None = None      # max distinct candidates on the training seeds
+                                   # (default iterations * neighbors), same for all methods
 
 
 def imbalance(rep: BalanceReport, n_changed: int, cfg: TuneConfig,
@@ -72,6 +91,8 @@ class TuneResult:
     best_score: dict
     verified: bool
     notes: list = field(default_factory=list)
+    method: str = "hill"
+    evaluations: int = 0           # distinct candidates evaluated on training seeds
 
 
 def _changed(base, params, tunables):
@@ -80,13 +101,24 @@ def _changed(base, params, tunables):
 
 def tune(game_name, base_params, cfg: TuneConfig, workers=None, log=print) -> TuneResult:
     cls = GAMES[game_name]
+    if cfg.method not in METHODS:
+        raise ValueError(f"Unknown method '{cfg.method}'. Choose from {', '.join(METHODS)}")
     for k in cfg.tunables:
         if k not in cls.PARAM_SPACE:
             raise ValueError(f"'{k}' is not tunable. Tunable: {sorted(cls.PARAM_SPACE)}")
     rng = random.Random(cfg.seed)
     labels = make_game(game_name, base_params).all_action_labels()
     train_seed = 3_000_000 + cfg.seed * 10_000
+    budget = cfg.budget or cfg.iterations * cfg.neighbors
     cache = {}
+    trained = set()   # distinct parameter sets evaluated on the training seeds
+
+    def valid(params):
+        try:
+            make_game(game_name, params)
+            return True
+        except ValueError:
+            return False
 
     def evaluate(sim, params, seed, n_games):
         key = (tuple(sorted(params.items())), seed, n_games)
@@ -95,6 +127,8 @@ def tune(game_name, base_params, cfg: TuneConfig, workers=None, log=print) -> Tu
             rep = analyze(recs, labels)
             n_ch = len(_changed(base_params, params, cfg.tunables))
             cache[key] = (imbalance(rep, n_ch, cfg), rep)
+            if seed == train_seed:
+                trained.add(key[0])
         return cache[key]
 
     def neighbour(params):
@@ -104,45 +138,126 @@ def tune(game_name, base_params, cfg: TuneConfig, workers=None, log=print) -> Tu
                 lo, hi = cls.PARAM_SPACE[k]
                 step = rng.choice([-1, 1]) * (2 if hi - lo > 10 and rng.random() < 0.3 else 1)
                 cand[k] = max(lo, min(hi, cand[k] + step))
-            if cand != params:
-                try:
-                    make_game(game_name, cand)
-                    return cand
-                except ValueError:
-                    continue
+            if cand != params and valid(cand):
+                return cand
+        return None
+
+    def random_candidate():
+        for _ in range(50):
+            cand = dict(base_params)
+            for k in rng.sample(cfg.tunables, rng.randint(1, min(3, len(cfg.tunables)))):
+                lo, hi = cls.PARAM_SPACE[k]
+                cand[k] = rng.randint(lo, hi)
+            if cand != base_params and valid(cand):
+                return cand
         return None
 
     history = []
-    with Simulator(workers) as sim:
-        current = dict(base_params)
-        cur_score, _ = evaluate(sim, current, train_seed, cfg.games)
-        history.append({"iteration": 0, "objective": cur_score["total"], "changes": {}})
+
+    def record(step, score, params):
+        ch = _changed(base_params, params, cfg.tunables)
+        history.append({"iteration": step, "objective": score["total"], "changes": ch,
+                        "evaluations": len(trained)})
         if log:
-            log(f"  start: objective {cur_score['total']:.4f}")
+            pretty = ", ".join(f"{k} {a}->{b}" for k, (a, b) in ch.items())
+            log(f"  step {step}: objective {score['total']:.4f}  [{pretty}]"
+                f"  ({len(trained)} evaluated)")
+
+    def hill(sim, best, best_score):
         stale = 0
         for it in range(1, cfg.iterations + 1):
-            cands = [c for c in (neighbour(current) for _ in range(cfg.neighbors)) if c]
+            room = budget - len(trained)
+            if room <= 0:
+                break
+            cands = [c for c in (neighbour(best) for _ in range(min(cfg.neighbors, room)))
+                     if c]
+            if not cands:
+                break
             scored = [(evaluate(sim, c, train_seed, cfg.games)[0]["total"], i, c)
                       for i, c in enumerate(cands)]
-            if not scored:
-                break
-            best_total, _, best_c = min(scored)
-            if best_total < cur_score["total"] - 1e-9:
-                current = best_c
-                cur_score, _ = evaluate(sim, current, train_seed, cfg.games)
+            total, _, cand = min(scored)
+            if total < best_score["total"] - 1e-9:
+                best = cand
+                best_score = evaluate(sim, best, train_seed, cfg.games)[0]
                 stale = 0
-                ch = _changed(base_params, current, cfg.tunables)
-                history.append({"iteration": it, "objective": cur_score["total"],
-                                "changes": ch})
-                if log:
-                    pretty = ", ".join(f"{k} {a}->{b}" for k, (a, b) in ch.items())
-                    log(f"  iter {it}: objective {cur_score['total']:.4f}  [{pretty}]")
+                record(it, best_score, best)
             else:
                 stale += 1
                 if stale >= cfg.patience:
                     if log:
                         log(f"  no improvement for {cfg.patience} iterations; stopping")
                     break
+        return best
+
+    def random_search(sim, best, best_score):
+        step = 0
+        misses = 0
+        while len(trained) < budget and misses < 20 * budget:
+            cand = random_candidate()
+            if cand is None:
+                break
+            before = len(trained)
+            score = evaluate(sim, cand, train_seed, cfg.games)[0]
+            if len(trained) == before:      # already seen: does not use budget
+                misses += 1
+                continue
+            step += 1
+            if score["total"] < best_score["total"] - 1e-9:
+                best, best_score = cand, score
+                record(step, best_score, best)
+        return best
+
+    def cem(sim, best, best_score):
+        p_change = {k: 0.3 for k in cfg.tunables}
+        mean = {k: float(base_params[k]) for k in cfg.tunables}
+        sd = {k: max(1.0, (cls.PARAM_SPACE[k][1] - cls.PARAM_SPACE[k][0]) / 4)
+              for k in cfg.tunables}
+        n_elite = max(2, cfg.neighbors // 3)
+        smooth = 0.7
+        for it in range(1, cfg.iterations + 1):
+            room = budget - len(trained)
+            if room <= 0:
+                break
+            batch = []
+            for _ in range(50 * cfg.neighbors):
+                if len(batch) >= min(cfg.neighbors, room):
+                    break
+                cand = dict(base_params)
+                for k in cfg.tunables:
+                    if rng.random() < p_change[k]:
+                        lo, hi = cls.PARAM_SPACE[k]
+                        cand[k] = max(lo, min(hi, round(rng.gauss(mean[k], sd[k]))))
+                if cand != base_params and cand not in batch and valid(cand):
+                    batch.append(cand)
+            if not batch:
+                break
+            scored = sorted(((evaluate(sim, c, train_seed, cfg.games)[0]["total"], i, c)
+                             for i, c in enumerate(batch)), key=lambda x: x[:2])
+            if scored[0][0] < best_score["total"] - 1e-9:
+                best = scored[0][2]
+                best_score = evaluate(sim, best, train_seed, cfg.games)[0]
+                record(it, best_score, best)
+            # Refit the sampling distribution to the elite candidates.
+            elite = [c for _, _, c in scored[:n_elite]]
+            for k in cfg.tunables:
+                moved = [c[k] for c in elite if c[k] != base_params[k]]
+                p = smooth * len(moved) / len(elite) + (1 - smooth) * p_change[k]
+                p_change[k] = min(0.9, max(0.05, p))
+                if moved:
+                    spread = statistics.pstdev(moved) if len(moved) > 1 else sd[k] / 2
+                    mean[k] = smooth * statistics.fmean(moved) + (1 - smooth) * mean[k]
+                    sd[k] = max(0.5, smooth * spread + (1 - smooth) * sd[k])
+        return best
+
+    search = {"hill": hill, "random": random_search, "cem": cem}[cfg.method]
+    with Simulator(workers) as sim:
+        start_score, _ = evaluate(sim, dict(base_params), train_seed, cfg.games)
+        history.append({"iteration": 0, "objective": start_score["total"], "changes": {},
+                        "evaluations": 1})
+        if log:
+            log(f"  {cfg.method}: start objective {start_score['total']:.4f}, "
+                f"budget {budget} candidates")
+        current = search(sim, dict(base_params), start_score)
 
         verify_seed = 7_000_000 + cfg.seed * 10_000
         base_score, base_rep = evaluate(sim, dict(base_params), verify_seed, cfg.verify_games)
@@ -159,11 +274,11 @@ def tune(game_name, base_params, cfg: TuneConfig, workers=None, log=print) -> Tu
     notes.append(f"Results hold for agents {', '.join(cfg.agents)}. Balance can differ at "
                  f"other skill levels, so re-verify with stronger agents before printing.")
     return TuneResult(dict(base_params), current, changes, history, base_rep, best_rep,
-                      base_score, best_score, verified, notes)
+                      base_score, best_score, verified, notes, cfg.method, len(trained))
 
 
 def format_tune(res: TuneResult) -> str:
-    out = ["=== Tuning result ==="]
+    out = [f"=== Tuning result ({res.method}, {res.evaluations} candidates evaluated) ==="]
     if res.changes:
         out.append("Proposed changes:")
         for k, (a, b) in res.changes.items():

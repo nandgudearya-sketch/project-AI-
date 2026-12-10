@@ -1,0 +1,13 @@
+case,method,runs,fixed,ci_low,ci_high,objective_after,changed,distractor_rate
+cheap engine,hill,5,0,0.000,0.434,0.4893,2.20,0.60
+cheap engine,random,5,2,0.118,0.769,0.4082,1.20,0.60
+cheap engine,cem,5,2,0.118,0.769,0.4035,1.40,0.40
+overpowered card,hill,5,2,0.118,0.769,0.3601,2.20,1.00
+overpowered card,random,5,1,0.036,0.624,0.5600,2.60,1.00
+overpowered card,cem,5,3,0.231,0.882,0.2926,1.60,0.80
+seat compensation,hill,5,4,0.376,0.964,0.3545,4.00,1.00
+seat compensation,random,5,3,0.231,0.882,0.4810,1.60,0.40
+seat compensation,cem,5,3,0.231,0.882,0.5162,1.80,0.60
+ALL,hill,15,6,0.198,0.643,0.4013,2.80,0.87
+ALL,random,15,6,0.198,0.643,0.4830,1.80,0.67
+ALL,cem,15,8,0.301,0.752,0.4041,1.60,0.60

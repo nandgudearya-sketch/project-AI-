@@ -6,11 +6,13 @@ import statistics
 from dataclasses import asdict, dataclass, field
 
 from ..sim.harness import Simulator, agent_score
+from .stats import holm, p_two_sided
 
 DEFAULT_THRESHOLDS = dict(
     seat_tolerance=0.02,    # flag seat advantage if the CI lies outside 50% +/- this
     card_lift=0.10,         # flag a card whose win-rate lift exceeds this ...
     card_z=3.0,             # ... and is this many standard errors from zero
+    family_alpha=0.05,      # ... and survives Holm correction across all cards
     dead_play_rate=0.10,    # flag a card played in fewer than 10% of player-games
     min_samples=30,
     timeout_rate=0.10,      # flag if more than 10% of games hit the turn cap
@@ -52,6 +54,8 @@ class CardStat:
     lift: float           # wr_oh - wr_not: randomized, so a causal strength estimate
     se: float
     z: float
+    p: float = 1.0        # two-sided p-value of the lift
+    p_adj: float = 1.0    # Holm-adjusted across all cards in the report
 
 
 @dataclass
@@ -158,10 +162,19 @@ def analyze(records, labels, thresholds=None) -> BalanceReport:
             lift, se, z = 0.0, float("inf"), 0.0
         cs = CardStat(label, n_play / player_games, copies / player_games,
                       w_play / n_play if n_play else float("nan"),
-                      n_oh / player_games, n_oh, wr_oh, n_not, wr_not, lift, se, z)
+                      n_oh / player_games, n_oh, wr_oh, n_not, wr_not, lift, se, z,
+                      p_two_sided(z))
         cards.append(cs)
 
-        enough = n_oh >= t["min_samples"] and n_not >= t["min_samples"]
+    # Testing every card at once inflates false alarms; Holm keeps the chance
+    # of flagging any fair card below family_alpha (see stats.py).
+    for cs, p_adj in zip(cards, holm([c.p for c in cards])):
+        cs.p_adj = p_adj
+    for cs in cards:
+        label, lift, z = cs.label, cs.lift, cs.z
+        wr_oh, wr_not = cs.wr_oh, cs.wr_not
+        significant = cs.p_adj <= t["family_alpha"]
+        enough = cs.n_oh >= t["min_samples"] and cs.n_not >= t["min_samples"] and significant
         if cs.play_rate < t["dead_play_rate"]:
             issues.append(Issue(
                 "dead", label, t["dead_play_rate"] - cs.play_rate,
@@ -171,12 +184,14 @@ def analyze(records, labels, thresholds=None) -> BalanceReport:
             issues.append(Issue(
                 "dominant", label, lift,
                 f"'{label}' looks overpowered: starting with it raises win rate "
-                f"from {wr_not:.1%} to {wr_oh:.1%} (lift {lift:+.1%}, z={z:.1f})."))
+                f"from {wr_not:.1%} to {wr_oh:.1%} (lift {lift:+.1%}, z={z:.1f}, "
+                f"Holm p={cs.p_adj:.2g})."))
         elif enough and lift < -t["card_lift"] and z < -t["card_z"]:
             issues.append(Issue(
                 "weak", label, -lift,
                 f"'{label}' looks underpowered: starting with it lowers win rate "
-                f"from {wr_not:.1%} to {wr_oh:.1%} (lift {lift:+.1%}, z={z:.1f})."))
+                f"from {wr_not:.1%} to {wr_oh:.1%} (lift {lift:+.1%}, z={z:.1f}, "
+                f"Holm p={cs.p_adj:.2g})."))
 
     # ------------------------------------------------------------ length
     lengths = sorted(r.turns for r in records)
@@ -245,12 +260,15 @@ def format_report(rep: BalanceReport, title="Balance report") -> str:
     if rep.cards:
         out += ["", "Cards (strength = opening-hand lift, a randomized comparison)",
                 f"  {'name':<10}{'played':>8}{'copies':>8}{'win|play':>10}"
-                f"{'in OH':>8}{'win|OH':>9}{'win|¬OH':>9}{'lift':>8}{'z':>7}"]
+                f"{'in OH':>8}{'win|OH':>9}{'win|¬OH':>9}{'lift':>8}{'z':>7}{'Holm p':>9}"]
         for c in sorted(rep.cards, key=lambda c: -c.lift):
             fmt = lambda x: "    -" if math.isnan(x) else f"{x:.1%}"
             out.append(f"  {c.label:<10}{c.play_rate:>8.1%}{c.avg_copies:>8.2f}"
                        f"{fmt(c.wr_played):>10}{c.oh_rate:>8.1%}{fmt(c.wr_oh):>9}"
-                       f"{fmt(c.wr_not):>9}{c.lift:>+8.1%}{c.z:>7.1f}")
+                       f"{fmt(c.wr_not):>9}{c.lift:>+8.1%}{c.z:>7.1f}{c.p_adj:>9.2g}")
+    if rep.cards:
+        out.append("  Holm p: adjusted for testing every card at once; "
+                   "a card is flagged only if it is below 0.05.")
     out += ["", "Issues"]
     if rep.issues:
         for i in rep.issues:
