@@ -1,0 +1,13 @@
+config,case,runs,fixed,ci_low,ci_high,objective_after,changed,distractor_rate
+no pruning,cheap engine,5,0,-0.000,0.434,0.4893,2.20,0.60
+no pruning,overpowered card,5,2,0.118,0.769,0.3601,2.20,1.00
+no pruning,seat compensation,5,4,0.376,0.964,0.3545,4.00,1.00
+no pruning,ALL,15,6,0.198,0.643,0.4013,2.80,0.87
+pruning, 300-game checks,cheap engine,5,0,-0.000,0.434,0.4414,0.40,0.20
+pruning, 300-game checks,overpowered card,5,0,-0.000,0.434,0.3591,0.80,0.40
+pruning, 300-game checks,seat compensation,5,3,0.231,0.882,0.3780,3.80,1.00
+pruning, 300-game checks,ALL,15,3,0.070,0.452,0.3928,1.67,0.53
+pruning, 1500-game checks,cheap engine,5,0,-0.000,0.434,0.4315,0.80,0.40
+pruning, 1500-game checks,overpowered card,5,2,0.118,0.769,0.3285,1.20,0.60
+pruning, 1500-game checks,seat compensation,5,2,0.118,0.769,0.4033,3.00,0.80
+pruning, 1500-game checks,ALL,15,4,0.109,0.520,0.3878,1.67,0.60

@@ -15,7 +15,7 @@ Pure Python 3.10+, standard library only. No installation needed.
 git clone https://github.com/nandgudearya-sketch/project-AI-.git
 cd project-AI-
 pip install -e .                          # optional: adds a `balancer` command
-python -m unittest discover tests         # 46 tests, ~1-2 min
+python -m unittest discover tests         # 55 tests, ~1-2 min
 python -m balancer list                   # games, presets, tunable parameters
 python -m balancer simulate --preset planted_card
 python -m balancer evaluate               # the full evaluation (~3 min on 1 core)
@@ -46,7 +46,7 @@ Switch to Play, choose Hard, and play a few turns against MCTS.
 
 The **Claim: new game →** link (or http://127.0.0.1:8000/games) opens a second
 page for my new game, Claim, with three tabs: **Play** Claim against the AI,
-**Balance lab** for any of the three games, and **Compare games**, the saved
+**Balance lab** for any of the games, and **Compare games**, the saved
 results of `python -m balancer compare`. A step-by-step presentation script is
 in [docs/PRESENTATION.md](docs/PRESENTATION.md).
 
@@ -125,7 +125,10 @@ your turn points and the turn ends; anything else adds to your turn points) or
 turns the higher score wins. Going first is an edge, so the second player gets
 `p2_start_points` as compensation (0 by default, which gives seat 1 about 53%;
 4 brings it to about 48%). Presets: `compensated`, `planted_p2_edge`,
-`planted_short`, `planted_timeout`. Use `mcts:N` agents: greedy's turn planner
+`planted_short`, `planted_timeout`. A finer sweep with two agents finds that
+2 points is fair for both greedy and MCTS-50 play, and that the 4-point
+`compensated` preset favours the second player; see
+[docs/PIG_COMPENSATION.md](docs/PIG_COMPENSATION.md). Use `mcts:N` agents: greedy's turn planner
 judges the state before a turn-ending action, which suits Ember but not Pig.
 
 ```bash
@@ -209,8 +212,10 @@ does take over.
 Skill increases with search budget, with diminishing returns past about 100
 iterations (worth discussing in the report). In Nim, strong self-play recovers
 the theoretical result: the first player wins 100% at pile 13 and 0% at pile 12
-(a multiple of 4). The human-play side of this claim still needs your own
-playtest sessions via `python -m balancer play`.
+(a multiple of 4). For the human-play side of this claim, playtest sessions
+are logged in `docs/playtests.csv` and summarized with
+`python -m balancer.evaluation.playtests docs/playtests.csv`; the protocol is
+in [docs/PLAYTESTS.md](docs/PLAYTESTS.md).
 
 **3. Before/after tuning.** Starting from planted_seat (seat 1 wins 79.9%), the
 tuner proposed `p2_start_points 0→3, p2_extra_cards 0→3`. On 3,000 fresh-seed
@@ -292,20 +297,24 @@ What this means for a designer:
   same value at every skill level, so the greedy-agent results earlier in this
   README are a fair guide for them.
 
-**6. One tool, three games** (`python -m balancer compare`). The same agents and
-analyzer, with no game-specific analysis code, on three very different games:
+**6. One tool, four games** (`python -m balancer compare`). The same agents and
+analyzer, with no game-specific analysis code, on four very different games:
 
 | Game | Type | First player (default rules) | Skill: MCTS-100 vs random | Planted problem | Found? |
 |---|---|---|---|---|---|
 | Ember Duel | card game, hidden hands | 49.0% (45–53%) | 100% | Flare too cheap → `dominant: flare` | PASS |
 | Nim | perfect information, solved | 98.3% at pile 13 ✓ theory | 98.5% | pile 12 → `seat: second` (theory) | PASS |
 | Claim | perfect-information board | 51.3% (47–55%) | 100% | no second-player bonus → `seat: first` (73.8%) | PASS |
+| Pig Race | dice, push-your-luck | 50.7% (47–55%) | 75.5% (69–81%) | second player over-compensated → `seat: second` | PASS |
 
-![Three games compared](docs/figures/game_comparison.png)
+![Four games compared](docs/figures/game_comparison.png)
+
+Pig Race is the one game where luck matters: the search agent beats random
+play only 75.5% of the time, against 98–100% in the other three.
 
 Nim uses MCTS-1000 and piles 13 and 12, where that agent plays perfectly; on
 the default pile of 21 even MCTS-1000 still makes mistakes, so its answer there
-would not match theory. Ember and Claim use MCTS-50 self-play.
+would not match theory. Ember, Claim and Pig Race use MCTS-50 self-play.
 
 **7. Comparing tuner search methods** (`python -m balancer bench-tuners`).
 Three planted Ember problems; each method gets the same budget (40 candidate
@@ -336,12 +345,32 @@ What this shows, and what it does not:
   move barely changes the outcome. Random search and CEM can make that jump.
 - **Every method edits too much.** Most runs also changed a distractor. The
   per-change penalty (`w_change = 0.01`) is smaller than the noise in the
-  objective, so a useless extra edit costs almost nothing. A larger penalty,
-  or a final pruning step that undoes changes that don't matter on held-out
-  seeds, is the obvious next improvement.
+  objective, so a useless extra edit costs almost nothing. The pruning step
+  below targets exactly this.
 - **Low fix rates are partly the held-out test doing its job.** Many runs
   improved the training seeds but not fresh ones. Without held-out
   verification these would have been reported as fixes.
+
+**Pruning unnecessary edits** (`tune --prune`, `bench-tuners --prune`). After
+the search, each changed parameter is put back to its original value in turn,
+and the reversal is kept if balance is no worse without it. Pruning is scored
+on a third set of seeds, separate from the training and held-out seeds, so the
+final verification stays independent. Hill climbing, same benchmark as above:
+
+| Hill climbing | Fixed | 95% CI | Held-out objective | Params changed | Touched a distractor |
+|---|---|---|---|---|---|
+| no pruning | 6/15 | 20–64% | 0.401 | 2.8 | 87% |
+| pruning, 300-game checks | 3/15 | 7–45% | 0.393 | 1.7 | 53% |
+| pruning, 1,500-game checks | 4/15 | 11–52% | 0.388 | 1.7 | 60% |
+
+Numbers: `docs/figures/tuner_pruning.csv`, per case.
+
+- **Pruning removes unnecessary edits.** Proposals change 1.7 parameters
+  instead of 2.8, and fewer runs touch a distractor (60% instead of 87%).
+- **It does not fix more problems.** Fix rates fell, though every interval
+  overlaps. With 300-game checks, pruning also undid useful changes that noise
+  hid; 1,500-game checks undo fewer. Pruning is therefore off by default: use
+  it when a short, explainable proposal matters more than squeezing out a fix.
 
 ### Testing many cards at once, and how many games are enough
 
@@ -437,7 +466,7 @@ Everything else (agents, reports, search, tuning, CLI) then works unchanged.
 - MCTS beats greedy only moderately in this simple race game. Better heuristics,
   more iterations, or ISMCTS with opponent modelling are natural extensions.
 - The tuner offers hill climbing, random search and the cross-entropy method,
-  compared in result 7. Bayesian optimization (a surrogate model of the
+  compared in result 7, plus optional pruning of unnecessary edits. Bayesian optimization (a surrogate model of the
   objective) would use far fewer simulations per proposal, but needs more than
   the standard library.
 - Opening-hand lifts are pooled over both seats. The ablation report splits
